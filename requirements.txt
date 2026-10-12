@@ -1,0 +1,9 @@
+geopandas
+geobr
+shapely
+pandas
+numpy
+pyarrow
+scikit-learn
+earthengine-api
+osmnx
