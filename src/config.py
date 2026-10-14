@@ -1,12 +1,11 @@
-"""Parametros fixos do projeto (ver checkpoint-dados-modelo.md)."""
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
 DADOS_RAW = RAIZ / "data" / "raw"
 DADOS_PROCESSADOS = RAIZ / "data" / "processed"
 
-CRS_GEOBR = "EPSG:4674"      # SIRGAS 2000 (graus)
-CRS_TRABALHO = "EPSG:31984"  # SIRGAS 2000 / UTM 24S (metros)
+CRS_GEOBR = "EPSG:4674"
+CRS_TRABALHO = "EPSG:31984"
 TAMANHO_CELULA_M = 1000
 
 LIMIAR_VEGETACAO_NATIVA = 0.10

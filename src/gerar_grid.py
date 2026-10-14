@@ -1,4 +1,3 @@
-"""Passos 1 e 2 do pipeline: malha municipal de SE e grid de 1x1 km em EPSG:31984."""
 import geobr
 import geopandas as gpd
 import numpy as np
@@ -24,7 +23,6 @@ def gerar_grid(municipios: gpd.GeoDataFrame, lado: int = TAMANHO_CELULA_M) -> gp
     grid = grid[grid.intersects(estado)].reset_index(drop=True)
     grid.insert(0, "cell_id", grid.index.astype("int32"))
 
-    # municipio com maior area de sobreposicao com a celula
     sobrep = gpd.overlay(grid[["cell_id", "geometry"]], municipios, how="intersection")
     sobrep["area"] = sobrep.area
     dono = sobrep.sort_values("area", ascending=False).drop_duplicates("cell_id")
