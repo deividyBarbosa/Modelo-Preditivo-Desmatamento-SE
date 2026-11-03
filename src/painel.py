@@ -15,6 +15,21 @@ from src.config import ANOS_TESTE, DADOS_PROCESSADOS, DADOS_RAW, RAIZ
 
 MALHA = DADOS_RAW / "municipios_se.gpkg"
 PREDICOES = DADOS_PROCESSADOS / "checkin3" / "predicoes.parquet"
+RELATORIOS = RAIZ / "reports" / "checkin3"
+METRICAS = ["average_precision", "recall", "precisao", "f1"]
+MODELOS = [("random_forest", "Random Forest"),
+           ("persistencia", "Persistência (supressão no ano anterior)"),
+           ("trivial", "Trivial (prevalência histórica)")]
+MIN_CELULAS_CORRELACAO = 10
+
+
+def numero(valor):
+    return None if pd.isna(valor) else float(valor)
+
+
+def ler_opcional(nome):
+    caminho = RELATORIOS / nome
+    return pd.read_csv(caminho) if caminho.exists() else None
 
 
 @lru_cache(maxsize=1)
@@ -54,14 +69,51 @@ def painel(ano):
     df = ler_predicoes(PREDICOES.stat().st_mtime_ns)
     resumo = df[df.ano.eq(ano)].groupby("code_muni").agg(
         celulas=("cell_id", "size"), escore=("probabilidade", "mean"),
+        positivos=("alvo", "sum"), taxa=("alvo", "mean"),
     )
     linhas = []
     for municipio in municipios:
         codigo = municipio["codigo"]
         r = resumo.loc[codigo] if codigo in resumo.index else None
         linhas.append(dict(**municipio, celulas=int(r.celulas) if r is not None else 0,
-                           escore=float(r.escore) if r is not None else None))
-    return dict(ano=ano, viewbox=viewbox, municipios=sorted(linhas, key=lambda r: r["nome"]))
+                           escore=float(r.escore) if r is not None else None,
+                           positivos=int(r.positivos) if r is not None else 0,
+                           taxa=float(r.taxa) if r is not None else None))
+    amostra = resumo[resumo.celulas >= MIN_CELULAS_CORRELACAO]
+    correlacao = amostra.escore.corr(amostra.taxa, method="spearman") if len(amostra) > 2 else None
+    return dict(ano=ano, viewbox=viewbox, municipios=sorted(linhas, key=lambda r: r["nome"]),
+                correlacao=numero(correlacao), municipios_correlacao=int(len(amostra)),
+                celulas_minimas=MIN_CELULAS_CORRELACAO)
+
+
+def resumo_modelo():
+    metricas = ler_opcional("metricas.csv")
+    persistencia = ler_opcional("metricas_persistencia.csv")
+    if metricas is None:
+        raise FileNotFoundError("metricas.csv")
+    tabela = pd.concat([metricas, persistencia]) if persistencia is not None else metricas
+    tabela = tabela[tabela.cenario.eq("temporal")]
+    modelos = []
+    for chave, nome in MODELOS:
+        linha = tabela[tabela.modelo.eq(chave)]
+        if not linha.empty:
+            modelos.append(dict(nome=nome, **{m: numero(linha.iloc[0][m]) for m in METRICAS}))
+    base = tabela[tabela.modelo.eq("random_forest")].iloc[0]
+    resultado = dict(modelos=modelos, linhas=int(base.linhas), prevalencia=float(base.prevalencia),
+                     importancia=None, ablacao=None)
+    importancia = ler_opcional("importancia_variaveis.csv")
+    if importancia is not None:
+        resultado["importancia"] = [dict(variavel=r.variavel, queda_ap=float(r.queda_ap),
+                                         desvio=float(r.desvio)) for r in importancia.itertuples()]
+    ablacao = ler_opcional("ablacao_vizinhanca.csv")
+    if ablacao is not None:
+        medias = ablacao.groupby("variante")[METRICAS].mean()
+        if {"completo", "sem_vizinhanca"} <= set(medias.index):
+            resultado["ablacao"] = dict(
+                completo=float(medias.loc["completo", "average_precision"]),
+                sem_vizinhanca=float(medias.loc["sem_vizinhanca", "average_precision"]),
+                sementes=int(ablacao.semente.nunique()))
+    return resultado
 
 
 class Servidor(BaseHTTPRequestHandler):
@@ -81,6 +133,8 @@ class Servidor(BaseHTTPRequestHandler):
         try:
             if url.path == "/api/painel":
                 return self.responder(200, painel(int(parse_qs(url.query).get("ano", [2024])[0])))
+            if url.path == "/api/resumo":
+                return self.responder(200, resumo_modelo())
             arquivos = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"),
                         "/app.js": ("app.js", "text/javascript")}
             if url.path == "/favicon.ico":

@@ -2,12 +2,48 @@
 <html lang="pt-BR">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desmatamento em Sergipe</title><link rel="stylesheet" href="/app.css"><script src="/app.js" defer></script></head>
 <body><main>
-<header><h1>Desmatamento em Sergipe</h1><label for="ano">Ano <select id="ano"><option>2024</option><option>2023</option></select></label></header>
-<p class="subtitle">Escore médio das células elegíveis por município · Random Forest</p>
+<header><h1>Desmatamento em Sergipe</h1><div class="acoes"><button id="baixar" type="button">Baixar dados (JSON)</button><label for="ano">Ano <select id="ano"><option>2024</option><option>2023</option></select></label></div></header>
+<p class="subtitle">Risco de supressão de vegetação nativa por município · células de 1 km · Random Forest</p>
 <p id="erro" role="alert" hidden></p>
+
+<section id="modelo" aria-label="Desempenho do modelo" hidden>
+<h2>Desempenho no teste (2023–2024)</h2>
+<table class="metricas"><thead><tr><th>Modelo</th><th>AP</th><th>Recall</th><th>Precisão</th><th>F1</th></tr></thead><tbody id="metricas"></tbody></table>
+<p id="nota-metricas" class="nota"></p>
+</section>
+
 <div class="content">
-<section class="map-area" aria-label="Mapa de Sergipe"><svg id="mapa" aria-label="Municípios coloridos pelo escore médio"></svg><p id="selecao" aria-live="polite">Clique em um município para localizar na tabela.</p><div class="legend"><span>0</span><div></div><span>1</span></div><small>Escore médio</small></section>
-<section class="table-area" aria-label="Resultados por município"><table><thead><tr><th>Município</th><th>Células</th><th>Escore médio</th></tr></thead><tbody id="tabela"><tr><td colspan="3">Carregando…</td></tr></tbody></table></section>
+<section class="map-area" aria-label="Mapa de Sergipe">
+<div class="modo" role="radiogroup" aria-label="Variável exibida no mapa">
+<label><input type="radio" name="modo" value="escore" checked> Escore previsto</label>
+<label><input type="radio" name="modo" value="taxa"> Taxa observada</label>
 </div>
-<footer>Previsões históricas salvas. Escore não calibrado como probabilidade. Média apenas das células elegíveis.</footer>
+<svg id="mapa" aria-label="Municípios coloridos pela variável escolhida"></svg>
+<p id="selecao" aria-live="polite">Clique em um município para localizar na tabela.</p>
+<div class="legend"><span>0</span><div></div><span>1</span></div><small id="legenda">Escore médio</small>
+<p id="correlacao" class="nota"></p>
+</section>
+<section class="table-area" aria-label="Resultados por município">
+<input id="busca" type="search" placeholder="Buscar município" aria-label="Buscar município">
+<div class="rolagem"><table id="tab-municipios"><thead><tr>
+<th data-col="nome" aria-sort="none">Município</th>
+<th data-col="celulas" aria-sort="none">Células</th>
+<th data-col="positivos" aria-sort="none">Positivos</th>
+<th data-col="taxa" aria-sort="none">Taxa observada</th>
+<th data-col="escore" aria-sort="none">Escore médio</th>
+</tr></thead><tbody id="tabela"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div>
+</section>
+</div>
+
+<section id="variaveis" aria-label="Importância das variáveis" hidden>
+<h2>O que mais pesa no modelo</h2>
+<p class="nota">Queda no AP ao embaralhar cada variável no teste (maior = mais importante). Média de 5 repetições. Valores próximos de zero ou negativos indicam que embaralhar a variável não piora o modelo.</p>
+<div id="barras"></div>
+<p id="ablacao" class="destaque" hidden></p>
+</section>
+
+<footer>
+<p><strong>Como ler.</strong> O escore é a média, por município, da saída do Random Forest nas células elegíveis (vegetação nativa ≥ 10% no ano anterior). Não é uma probabilidade calibrada. A taxa observada é a fração dessas células com algum pixel de supressão no ano. "Positivos" é a contagem dessas células.</p>
+<p>AP = precisão média (Average Precision). Persistência prevê supressão se houve no ano anterior; o trivial prevê a prevalência histórica. Estradas, UCs e relevo são retratos atuais aplicados a todos os anos. Previsões históricas salvas, sem novo treinamento.</p>
+</footer>
 </main></body></html>
