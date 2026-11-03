@@ -1,0 +1,39 @@
+{
+  "observacao": "Diagnóstico sem treinamento; não usa alvos futuros para escolher divisão.",
+  "treino_temporal_completo": 414989,
+  "teste_temporal_completo": 22950,
+  "sementes_0_a_99": {
+    "linhas_treino_reservadas": {
+      "minimo": 36733,
+      "mediana": 81391.0,
+      "maximo": 134364
+    },
+    "celulas_historicas_reservadas": {
+      "minimo": 1616,
+      "mediana": 3317.5,
+      "maximo": 5186
+    }
+  },
+  "buffers_exploratorios_semente_42": {
+    "1500": {
+      "celulas_removidas_do_treino": 529,
+      "linhas_removidas_do_treino": 13744,
+      "linhas_restantes": 347043,
+      "percentual_removido": 3.809449897030658
+    },
+    "5000": {
+      "celulas_removidas_do_treino": 2279,
+      "linhas_removidas_do_treino": 56338,
+      "linhas_restantes": 304449,
+      "percentual_removido": 15.61530764689415
+    },
+    "10000": {
+      "celulas_removidas_do_treino": 4837,
+      "linhas_removidas_do_treino": 117727,
+      "linhas_restantes": 243060,
+      "percentual_removido": 32.63061030469501
+    }
+  },
+  "definicao_buffer": "Distância entre centroides de células elegíveis históricas; não distância ao limite municipal.",
+  "aviso_buffer": "Raios exploratórios, não estimativas de alcance de autocorrelação nem garantia de independência."
+}

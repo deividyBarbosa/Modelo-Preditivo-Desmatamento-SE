@@ -2,7 +2,19 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 .venv/
+# Configurações locais e modelos treinados
+.env
+.env.*
+!.env.example
+*.joblib
+# Saída intermediária; as métricas finais são versionadas
+reports/checkin3/metricas_parciais.json
+# Dados brutos e modelos ficam fora do Git, exceto as entradas da tela
 data/raw/*
 data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
+!data/raw/municipios_se.gpkg
+!data/processed/checkin3/
+data/processed/checkin3/*
+!data/processed/checkin3/predicoes.parquet

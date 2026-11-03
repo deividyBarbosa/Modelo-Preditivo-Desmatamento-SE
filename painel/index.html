@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desmatamento em Sergipe</title><link rel="stylesheet" href="/app.css"><script src="/app.js" defer></script></head>
+<body><main>
+<header><h1>Desmatamento em Sergipe</h1><label for="ano">Ano <select id="ano"><option>2024</option><option>2023</option></select></label></header>
+<p class="subtitle">Escore médio das células elegíveis por município · Random Forest</p>
+<p id="erro" role="alert" hidden></p>
+<div class="content">
+<section class="map-area" aria-label="Mapa de Sergipe"><svg id="mapa" aria-label="Municípios coloridos pelo escore médio"></svg><p id="selecao" aria-live="polite">Clique em um município para localizar na tabela.</p><div class="legend"><span>0</span><div></div><span>1</span></div><small>Escore médio</small></section>
+<section class="table-area" aria-label="Resultados por município"><table><thead><tr><th>Município</th><th>Células</th><th>Escore médio</th></tr></thead><tbody id="tabela"><tr><td colspan="3">Carregando…</td></tr></tbody></table></section>
+</div>
+<footer>Previsões históricas salvas. Escore não calibrado como probabilidade. Média apenas das células elegíveis.</footer>
+</main></body></html>

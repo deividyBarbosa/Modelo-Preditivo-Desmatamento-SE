@@ -1,0 +1,347 @@
+{
+  "tabela_sha256": "68fcff57d925ce7642ad201efb9ee4c8f26bdf010e3a0a8983d8633b6064bcea",
+  "municipios_sha256": "e2a104fdea81d7aaaf9f2329f46de0ab6e0df8b76e98d63df5aee0e41ee20167",
+  "features": [
+    "veg_t1",
+    "sup_media_3a",
+    "anos_sup_3a",
+    "viz_sup_t1",
+    "precip_t1",
+    "precip_imputada_t1",
+    "declividade_graus",
+    "elevacao_m",
+    "dist_estrada_m",
+    "frac_uc",
+    "frac_uc_integral",
+    "dist_uc_m",
+    "dist_uc_integral_m"
+  ],
+  "parametros_rf": {
+    "n_estimators": 100,
+    "criterion": "gini",
+    "max_depth": null,
+    "min_samples_split": 2,
+    "min_samples_leaf": 1,
+    "max_features": "sqrt",
+    "bootstrap": true,
+    "class_weight": "balanced",
+    "random_state": 42,
+    "n_jobs": 2
+  },
+  "treino": [
+    1990,
+    2022
+  ],
+  "teste": [
+    2023,
+    2024
+  ],
+  "regra_grupos": "Cortes recursivos no eixo de maior extensão dos centroides municipais UTM; volume histórico balanceia os cortes; empates por código municipal.",
+  "grupos": [
+    {
+      "code_muni": 2800100,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2800209,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2800308,
+      "grupo": 2
+    },
+    {
+      "code_muni": 2800407,
+      "grupo": 1
+    },
+    {
+      "code_muni": 2800506,
+      "grupo": 2
+    },
+    {
+      "code_muni": 2800605,
+      "grupo": 2
+    },
+    {
+      "code_muni": 2800670,
+      "grupo": 1
+    },
+    {
+      "code_muni": 2800704,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2801009,
+      "grupo": 2
+    },
+    {
+      "code_muni": 2801108,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2801207,
+      "grupo": 3
+    },
+    {
+      "code_muni": 2801306,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2801405,
+      "grupo": 3
+    },
+    {
+      "code_muni": 2801504,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2801603,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2801702,
+      "grupo": 1
+    },
+    {
+      "code_muni": 2801900,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2802007,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2802106,
+      "grupo": 2
+    },
+    {
+      "code_muni": 2802205,
+      "grupo": 4
+    },
+    {
+      "code_muni": 2802304,
+      "grupo": 4
+    },
+    {
+      "code_muni": 2802403,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2802502,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2802601,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2802700,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2802809,
+      "grupo": 1
+    },
+    {
+      "code_muni": 2802908,
+      "grupo": 4
+    },
+    {
+      "code_muni": 2803005,
+      "grupo": 1
+    },
+    {
+      "code_muni": 2803104,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2803203,
+      "grupo": 2
+    },
+    {
+      "code_muni": 2803302,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2803401,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2803500,
+      "grupo": 1
+    },
+    {
+      "code_muni": 2803609,
+      "grupo": 2
+    },
+    {
+      "code_muni": 2803708,
+      "grupo": 4
+    },
+    {
+      "code_muni": 2803807,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2803906,
+      "grupo": 4
+    },
+    {
+      "code_muni": 2804003,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2804102,
+      "grupo": 4
+    },
+    {
+      "code_muni": 2804201,
+      "grupo": 4
+    },
+    {
+      "code_muni": 2804300,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2804409,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2804458,
+      "grupo": 4
+    },
+    {
+      "code_muni": 2804508,
+      "grupo": 4
+    },
+    {
+      "code_muni": 2804607,
+      "grupo": 4
+    },
+    {
+      "code_muni": 2804706,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2804805,
+      "grupo": 2
+    },
+    {
+      "code_muni": 2804904,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2805000,
+      "grupo": 3
+    },
+    {
+      "code_muni": 2805109,
+      "grupo": 1
+    },
+    {
+      "code_muni": 2805208,
+      "grupo": 3
+    },
+    {
+      "code_muni": 2805307,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2805406,
+      "grupo": 3
+    },
+    {
+      "code_muni": 2805505,
+      "grupo": 1
+    },
+    {
+      "code_muni": 2805604,
+      "grupo": 4
+    },
+    {
+      "code_muni": 2805703,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2805802,
+      "grupo": 1
+    },
+    {
+      "code_muni": 2805901,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2806008,
+      "grupo": 4
+    },
+    {
+      "code_muni": 2806107,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2806206,
+      "grupo": 2
+    },
+    {
+      "code_muni": 2806305,
+      "grupo": 2
+    },
+    {
+      "code_muni": 2806404,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2806503,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2806602,
+      "grupo": 2
+    },
+    {
+      "code_muni": 2806701,
+      "grupo": 2
+    },
+    {
+      "code_muni": 2806800,
+      "grupo": 1
+    },
+    {
+      "code_muni": 2806909,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2807006,
+      "grupo": 4
+    },
+    {
+      "code_muni": 2807105,
+      "grupo": 3
+    },
+    {
+      "code_muni": 2807204,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2807303,
+      "grupo": 5
+    },
+    {
+      "code_muni": 2807402,
+      "grupo": 1
+    },
+    {
+      "code_muni": 2807501,
+      "grupo": 1
+    },
+    {
+      "code_muni": 2807600,
+      "grupo": 1
+    }
+  ],
+  "limiar_rf": "probabilidade > 0.5; empate em 0.5 vai para classe 0, conforme argmax",
+  "baseline": "DummyClassifier(strategy='prior'): probabilidades históricas e decisão majoritária do treino de cada rodada",
+  "auc_pr": "AUC trapezoidal da curva PR; Average Precision reportada separadamente, sem confundir as convenções",
+  "sem_tuning": true,
+  "buffer_espacial_m": null
+}

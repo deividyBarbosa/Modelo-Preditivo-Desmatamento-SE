@@ -1,0 +1,78 @@
+{
+  "data": "2026-11-03T11:54:54.970368-03:00",
+  "python": "3.14.7",
+  "bibliotecas": {
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.1",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "joblib": "1.6.0",
+    "shapely": "2.2.0",
+    "matplotlib": "3.11.2"
+  },
+  "segundos_total": 203.26860589999706,
+  "tempos": [
+    {
+      "cenario": "temporal",
+      "modelo": "trivial",
+      "segundos": 0.14837470001657493
+    },
+    {
+      "cenario": "temporal",
+      "modelo": "random_forest",
+      "segundos": 47.02417210000567
+    },
+    {
+      "cenario": "espacial_grupo_1",
+      "modelo": "trivial",
+      "segundos": 0.025932100019417703
+    },
+    {
+      "cenario": "espacial_grupo_1",
+      "modelo": "random_forest",
+      "segundos": 29.325633799977368
+    },
+    {
+      "cenario": "espacial_grupo_2",
+      "modelo": "trivial",
+      "segundos": 0.023657800018554553
+    },
+    {
+      "cenario": "espacial_grupo_2",
+      "modelo": "random_forest",
+      "segundos": 32.44456810000702
+    },
+    {
+      "cenario": "espacial_grupo_3",
+      "modelo": "trivial",
+      "segundos": 0.023952699993969873
+    },
+    {
+      "cenario": "espacial_grupo_3",
+      "modelo": "random_forest",
+      "segundos": 30.01396539999405
+    },
+    {
+      "cenario": "espacial_grupo_4",
+      "modelo": "trivial",
+      "segundos": 0.025958599988371134
+    },
+    {
+      "cenario": "espacial_grupo_4",
+      "modelo": "random_forest",
+      "segundos": 30.247596799978055
+    },
+    {
+      "cenario": "espacial_grupo_5",
+      "modelo": "trivial",
+      "segundos": 0.024545399995986372
+    },
+    {
+      "cenario": "espacial_grupo_5",
+      "modelo": "random_forest",
+      "segundos": 32.67577229999006
+    }
+  ],
+  "sha256_script": "f62da3fac195bc433d0789bd816910443623ad8bc0ba971d42e6b767ccf48289"
+}

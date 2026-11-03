@@ -1,0 +1,114 @@
+{
+  "arquivo": "data\\processed\\tabela_celula_ano.parquet",
+  "sha256": "68fcff57d925ce7642ad201efb9ee4c8f26bdf010e3a0a8983d8633b6064bcea",
+  "linhas": 437939,
+  "celulas": 16769,
+  "municipios": 75,
+  "verificacoes": {
+    "tabela_nao_vazia": true,
+    "sem_nulos": true,
+    "chave_unica": true,
+    "mapbiomas_chave_unica": true,
+    "alvo_binario": true,
+    "anos_previstos": true,
+    "anos_mapbiomas_contiguos": true,
+    "elegibilidade_exata": true,
+    "todas_linhas_com_fonte": true,
+    "alvo_confere": true,
+    "veg_t1_confere": true,
+    "sup_media_3a_confere": true,
+    "anos_sup_3a_confere": true
+  },
+  "limites_da_validacao": [
+    "Sem script original de construção da tabela recebida.",
+    "Vizinhança, imputação de chuva e camadas estáticas não foram reconstituídas nesta revisão.",
+    "Municípios diferentes podem ter células vizinhas; não há buffer espacial nesta proposta.",
+    "OSM e CNUC representam fotografias atuais aplicadas ao passado, conforme documentação."
+  ],
+  "proposta_espacial": {
+    "status": "historica_substituida_pelo_protocolo_checkin3",
+    "metodo": "Amostra de 20% dos municípios, sem reposição, códigos ordenados e numpy.default_rng.",
+    "semente": 42,
+    "municipios": [
+      {
+        "codigo": 2800605,
+        "nome": "Barra dos Coqueiros"
+      },
+      {
+        "codigo": 2800670,
+        "nome": "Boquim"
+      },
+      {
+        "codigo": 2801504,
+        "nome": "Carmópolis"
+      },
+      {
+        "codigo": 2803104,
+        "nome": "Itabi"
+      },
+      {
+        "codigo": 2804003,
+        "nome": "Maruim"
+      },
+      {
+        "codigo": 2804409,
+        "nome": "Neópolis"
+      },
+      {
+        "codigo": 2804904,
+        "nome": "Pacatuba"
+      },
+      {
+        "codigo": 2805505,
+        "nome": "Poço Verde"
+      },
+      {
+        "codigo": 2805802,
+        "nome": "Riachão do Dantas"
+      },
+      {
+        "codigo": 2806602,
+        "nome": "Santo Amaro das Brotas"
+      },
+      {
+        "codigo": 2806800,
+        "nome": "São Domingos"
+      },
+      {
+        "codigo": 2806909,
+        "nome": "São Francisco"
+      },
+      {
+        "codigo": 2807204,
+        "nome": "Siriri"
+      },
+      {
+        "codigo": 2807501,
+        "nome": "Tomar do Geru"
+      },
+      {
+        "codigo": 2807600,
+        "nome": "Umbaúba"
+      }
+    ],
+    "grupos": {
+      "treino": {
+        "linhas": 360787,
+        "municipios": 60
+      },
+      "teste_temporal": {
+        "linhas": 19665,
+        "municipios": 60
+      },
+      "teste_espacial_temporal": {
+        "linhas": 3285,
+        "municipios": 15
+      },
+      "historico_reservado_fora_do_ajuste": {
+        "linhas": 54202,
+        "municipios": 15
+      }
+    }
+  },
+  "prevalencia_treino_candidato": 0.35274829747191555
+}

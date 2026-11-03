@@ -41,7 +41,7 @@
 - **Vegetação nativa considerada (classe agregada "Natural" usada pelo próprio MapBiomas):** formação florestal, floresta alagável, formação savânica, mangue, restinga arbórea, campo alagado e área pantanosa, formação campestre e restinga herbácea.
 - **Variável-alvo (baseline):** binária por célula-ano — 1 se a célula tem algum pixel com código 4 (Supressão de Vegetação Primária) ou 6 (Supressão de Vegetação Secundária) naquele ano, 0 caso contrário.
 - **Alvo secundário (opcional/fase 2):** área suprimida por célula-ano (contagem de pixels com código 4/6 × 900 m²), como alvo de regressão ou peso na avaliação.
-- **Universo de células elegíveis no ano *t*:** células com fração de área classificada como vegetação nativa (códigos 2 ou 3 no asset de desmatamento) acima de **10%** no ano anterior.
+- **Universo de células elegíveis no ano *t*:** células com fração de área classificada como vegetação nativa (códigos 2 ou 3 no asset de desmatamento) **≥ 10%** no ano anterior.
 - **Janela temporal do treino/teste:** dados de 1987–2025 disponíveis na fonte (1987 é o primeiro ano da série de desmatamento, já que 1985–1986 servem de validação inicial); 2025 é excluído porque usa critério de persistência reduzido (sem ano de confirmação seguinte) e limiar de área variável por bioma.
 - **Critério de persistência (já aplicado pelo MapBiomas, não precisa ser replicado):** janela de 4 anos — natural em *t-1* e *t-2*, antrópico mantido em *t+1* — o que já filtra o ruído de classificação pixel a pixel.
 
@@ -49,16 +49,16 @@
 
 | Categoria | Feature | Fonte | Variação temporal |
 |---|---|---|---|
-| Cobertura/histórico | Fração de vegetação nativa na célula | MapBiomas Cobertura | Anual |
+| Cobertura/histórico | Fração de vegetação nativa na célula | MapBiomas Desmatamento e Vegetação Secundária (códigos 2/3) | Anual |
 | Cobertura/histórico | Taxa de perda histórica (anos anteriores) | MapBiomas Supressão | Anual |
 | Cobertura/histórico | Supressão em células vizinhas | MapBiomas Supressão | Anual |
 | Clima | Precipitação anual | CHIRPS | Anual |
 | Terreno | Elevação | SRTM | Estática |
-| Terreno | Declividade | SRTM/Topodata | Estática |
+| Terreno | Declividade | SRTM | Estática |
 | Pressão humana | Distância à estrada mais próxima | OpenStreetMap | Estática (dado atual) |
 | Proteção | Distância a Unidade de Conservação / flag dentro de UC | CNUC/MMA | Estática (dado atual) |
 
-**Observação para o checkpoint:** apenas cobertura/histórico e precipitação variam por ano; as demais features são "fotografias" do presente aplicadas retroativamente. Essa limitação deve ser declarada explicitamente, com a justificativa de que terreno, malha viária e UCs mudam pouco na janela de 10 anos considerada.
+**Observação para o checkpoint:** apenas cobertura/histórico e precipitação variam por ano; as demais features são "fotografias" aplicadas retroativamente. A janela de modelagem é 1990–2024. Não foi demonstrado que estradas e UCs permaneceram constantes nesse período; essa limitação deve ser declarada explicitamente.
 
 ## 5. Estratégia de limpeza e pré-processamento
 
@@ -84,16 +84,16 @@
 8. **Calcular as features de histórico** (taxa de supressão nos 3 anos anteriores da própria célula; supressão nas células vizinhas no ano anterior, via join espacial com os 8 vizinhos do grid).
 9. **Aplicar o filtro de elegibilidade** (vegetação nativa ≥ 10% no ano anterior), removendo linhas fora do critério.
 10. **Tratar valores ausentes.**
-    - CHIRPS e SRTM têm cobertura completa para Sergipe — não se espera ausência.
+    - SRTM teve cobertura completa na extração documentada. CHIRPS apresentou lacunas costeiras; conforme o relatório da Unidade 1, elas foram preenchidas com o valor da célula com dado mais próxima, no mesmo ano, e marcadas por `precip_imputada`. Na tabela de modelagem, a precipitação e sua marcação são defasadas para t-1.
     - Distância a estrada/UC ausente (célula sem nenhuma via ou UC num raio grande) não é dado faltante: deve receber um valor alto explícito (ex.: distância máxima observada no estado), não ser tratada como NaN.
     - Qualquer célula com dado realmente ausente após esses tratamentos é documentada e removida, justificando o volume no checkpoint.
 11. **Verificar duplicidade e consistência.** Checar que cada (célula, ano) aparece uma única vez e que a soma das frações de código por célula-ano fecha em 100%.
 12. **Padronizar tipos e unidades** numa tabela final única: hectares/m² para área, mm/ano para precipitação, metros para distâncias, graus para declividade.
-13. **Dividir treino/teste** por tempo (treino 1990–2022, teste 2023–2024) combinado com separação espacial (reservar alguns municípios inteiros fora do treino, para validar que o modelo generaliza para território não visto).
+13. **Dividir treino/teste** conforme o protocolo aprovado do Check-in 3: avaliação temporal com todos os municípios (treino 1990–2022, teste 2023–2024) e avaliação espacial e temporal complementar em cinco rodadas. Em cada rodada, ajustar com 1990–2022 de quatro grupos geográficos e testar 2023–2024 do quinto, mantendo municípios inteiros. Ver detalhes e limites no registro em `reports/checkin3/registro.md`.
 
 ### 5.3 Cuidados específicos
 
-- **Vazamento temporal:** todas as features de uma linha (célula, ano *t*) devem usar apenas dados de anos ≤ *t-1*. A extração no passo 3 já naturalmente respeita isso, mas vale um teste automatizado que verifique se nenhuma feature "vê" o ano *t* ou posterior.
+- **Vazamento temporal:** as features anuais de uma linha (célula, ano *t*) devem usar apenas anos ≤ *t-1*. A extração por ano não aplica essa defasagem automaticamente: ela precisa ser feita na montagem da tabela. A revisão compara as defasagens de vegetação e histórico ao MapBiomas bruto. Estradas e UCs atuais têm a limitação histórica já declarada. A confirmação temporal do MapBiomas também limita a interpretação como previsão em tempo real; o experimento é retrospectivo.
 - **Desbalanceamento de classes:** supressão é evento raro por célula-ano; a proporção real só fica clara depois do passo 9. Se a prevalência de positivos ficar muito baixa (abaixo de ~3–5%), técnicas de balanceamento (class weights, undersampling da classe majoritária) entram na etapa de modelagem, não na de limpeza — os dados brutos não devem ser alterados artificialmente antes disso.
 - **Autocorrelação espacial:** células vizinhas são muito parecidas; por isso a separação espacial no split (passo 13) é tão importante quanto a temporal.
 - **Escala de propriedade:** o próprio MapBiomas avisa que eventos de desmatamento são indicativos na escala de propriedade rural — argumento a favor da célula de 1 km ser adequada e não excessivamente fina para esse produto.
@@ -127,8 +127,10 @@ Baseline aqui significa a primeira versão honesta do pipeline ponta a ponta (da
 
 ### 6.5 Protocolo de avaliação
 
-- **Treino:** 1990–2022 · **Teste:** 2023–2024 (Seção 5.1), combinando o corte temporal com separação espacial por município (Seção 5.2, passo 13) para evitar que autocorrelação espacial infle as métricas.
+- **Avaliação temporal:** treino em 1990–2022 e teste em 2023–2024 para todo o estado. **Avaliação espacial e temporal:** cinco rodadas, cada uma treinada no passado de quatro grupos e testada em 2023–2024 do grupo restante (Seção 5.2, passo 13). Os grupos usam centroides municipais em UTM e volumes históricos, sem escolher pela métrica de teste. Não há faixa de exclusão espacial; a divisão não garante independência entre células de fronteira.
 - Reportar as métricas do baseline modelado lado a lado com um **baseline trivial** (prever sempre a classe majoritária, ou proporcional à prevalência histórica), para dar contexto de quanto o modelo real está aprendendo além do "chute" ingênuo.
+- **Convenções do Check-in 3:** baseline trivial com `DummyClassifier(strategy="prior")`; Random Forest com 100 árvores, `class_weight="balanced"`, semente 42 e demais configurações explícitas no protocolo, sem tuning. AUC-PR trapezoidal e Average Precision são reportadas separadamente. As classes do Random Forest seguem `predict` (escore > 0,5 para classe 1; empate em 0,5 para classe 0).
+- **Rastreabilidade:** comandos e arquivos de saída estão no `README.md`; protocolo, ambiente e resultados ficam em `reports/checkin3/`.
 
 ## 7. Trabalho futuro (fora do escopo deste checkpoint)
 

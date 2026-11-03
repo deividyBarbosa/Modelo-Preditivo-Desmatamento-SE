@@ -7,3 +7,7 @@ pyarrow
 scikit-learn
 earthengine-api
 osmnx
+pyogrio
+scipy
+joblib
+matplotlib

@@ -1,0 +1,26 @@
+{
+  "aprovado": true,
+  "verificacoes": {
+    "75_municipios_unicos": true,
+    "cinco_grupos": true,
+    "municipios_protocolo_conferem": true,
+    "quatro_cenarios_modelos_completos": true,
+    "probabilidades_validas": true,
+    "predicoes_sem_duplicatas": true,
+    "esquema_features_sem_alvos": true,
+    "espacial_agregado_random_forest_cobertura": true,
+    "espacial_agregado_random_forest_alvos": true,
+    "espacial_agregado_random_forest_matriz": true,
+    "espacial_agregado_trivial_cobertura": true,
+    "espacial_agregado_trivial_alvos": true,
+    "espacial_agregado_trivial_matriz": true,
+    "temporal_random_forest_cobertura": true,
+    "temporal_random_forest_alvos": true,
+    "temporal_random_forest_matriz": true,
+    "temporal_trivial_cobertura": true,
+    "temporal_trivial_alvos": true,
+    "temporal_trivial_matriz": true,
+    "modelo_salvo_reproduz_escores": true,
+    "modelo_salvo_reproduz_classes": true
+  }
+}
