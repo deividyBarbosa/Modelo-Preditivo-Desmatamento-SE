@@ -42,6 +42,15 @@
 <p id="ablacao" class="destaque" hidden></p>
 </section>
 
+<section id="parametros" aria-label="Variação dos parâmetros do Random Forest" hidden>
+<h2>Variação dos parâmetros do Random Forest</h2>
+<p class="nota">Cada parâmetro foi variado um por vez em torno da configuração padrão (100 árvores, <code>class_weight="balanced"</code>). Treino em 1990–2019 e validação em 2020–2022; o teste de 2023–2024 não entrou na escolha.</p>
+<svg id="grafico-param" role="img" aria-label="AP na validação por variação de parâmetro"></svg>
+<p id="legenda-param" class="nota"></p>
+<div class="rolagem"><table id="tab-param"><thead><tr><th>Parâmetro</th><th>Valor</th><th>AP</th><th>Variação do AP</th><th>Recall</th><th>Precisão</th><th>F1</th></tr></thead><tbody id="corpo-param"></tbody></table></div>
+<p id="teste-param" class="destaque" hidden></p>
+</section>
+
 <footer>
 <p><strong>Como ler.</strong> O escore é a média, por município, da saída do Random Forest nas células elegíveis (vegetação nativa ≥ 10% no ano anterior). Não é uma probabilidade calibrada. A taxa observada é a fração dessas células com algum pixel de supressão no ano. "Positivos" é a contagem dessas células.</p>
 <p>AP = precisão média (Average Precision). Persistência prevê supressão se houve no ano anterior; o trivial prevê a prevalência histórica. Estradas, UCs e relevo são retratos atuais aplicados a todos os anos. Previsões históricas salvas, sem novo treinamento.</p>

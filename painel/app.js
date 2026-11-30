@@ -1,5 +1,5 @@
 const $ = s => document.querySelector(s);
-const number = (v, n = 0) => Number(v).toLocaleString('pt-BR', {minimumFractionDigits: n, maximumFractionDigits: n});
+const number = (v, n = 0) => Number(v).toLocaleString('en-US', {minimumFractionDigits: n, maximumFractionDigits: n, useGrouping: false});
 const NOMES = {
   veg_t1: 'Vegetação nativa (ano anterior)',
   sup_media_3a: 'Supressão média (3 anos)',
@@ -149,7 +149,7 @@ function desenharMetricas(r) {
     });
     corpo.append(tr);
   });
-  $('#nota-metricas').textContent = `${number(r.linhas)} células-ano no teste · prevalência de ${number(r.prevalencia * 100, 1)}% · o limiar de decisão é o padrão do modelo (0,5). Em negrito, o melhor de cada coluna.`;
+  $('#nota-metricas').textContent = `${number(r.linhas)} células-ano no teste · prevalência de ${number(r.prevalencia * 100, 1)}% · o limiar de decisão é o padrão do modelo (0.5). Em negrito, o melhor de cada coluna.`;
   $('#modelo').hidden = false;
 }
 
@@ -194,6 +194,70 @@ function baixarJson() {
   URL.revokeObjectURL(url);
 }
 
+function sinal(v) {
+  return (v > 0 ? '+' : v < 0 ? '-' : '') + number(Math.abs(v), 4);
+}
+
+function graficoParametros(p) {
+  const svg = $('#grafico-param'), ns = 'http://www.w3.org/2000/svg';
+  svg.replaceChildren();
+  const linhas = p.linhas, ref = linhas[0], n = linhas.length;
+  const esquerda = 215, direita = 25, topo = 14, alt = 24, largura = 760, base = topo + n * alt;
+  const ruido = p.ruido || 0;
+  const minimo = Math.min(...linhas.map(l => l.ap), ref.ap - ruido) - 0.002;
+  const maximo = Math.max(...linhas.map(l => l.ap), ref.ap + ruido) + 0.002;
+  const x = v => esquerda + (v - minimo) / (maximo - minimo) * (largura - esquerda - direita);
+  svg.setAttribute('viewBox', `0 0 ${largura} ${base + 34}`);
+  const no = (tag, attrs, texto) => {
+    const e = document.createElementNS(ns, tag);
+    Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+    if (texto !== undefined) e.textContent = texto;
+    svg.append(e);
+    return e;
+  };
+  const passo = 0.005;
+  for (let v = Math.ceil(minimo / passo) * passo; v <= maximo; v += passo) {
+    no('line', {x1: x(v), x2: x(v), y1: topo, y2: base, stroke: '#e7ebe6'});
+    no('text', {x: x(v), y: base + 16, 'text-anchor': 'middle', 'font-size': 11, fill: '#6b746c'}, number(v, 3));
+  }
+  if (ruido) no('rect', {x: x(ref.ap - ruido), y: topo, width: x(ref.ap + ruido) - x(ref.ap - ruido), height: n * alt, fill: '#b45309', opacity: .15});
+  no('line', {x1: x(ref.ap), x2: x(ref.ap), y1: topo, y2: base, stroke: '#b45309', 'stroke-dasharray': '4 3'});
+  linhas.forEach((l, i) => {
+    const y = topo + i * alt + alt / 2;
+    const rotulo = l.parametro === 'referência' ? 'referência (padrão)' : `${l.parametro} = ${l.valor}`;
+    const destaque = i === p.melhor;
+    no('text', {x: esquerda - 10, y: y + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#27322b', 'font-weight': destaque ? 700 : 400}, rotulo);
+    const ponto = no('circle', {cx: x(l.ap), cy: y, r: destaque ? 6 : 4.5, fill: i === 0 ? '#b45309' : '#246b45'});
+    const titulo = document.createElementNS(ns, 'title');
+    titulo.textContent = `${rotulo}: AP ${number(l.ap, 4)}`;
+    ponto.append(titulo);
+  });
+}
+
+function desenharParametros(r) {
+  const p = r.parametros;
+  if (!p) return;
+  graficoParametros(p);
+  const corpo = $('#corpo-param');
+  corpo.replaceChildren();
+  p.linhas.forEach((l, i) => {
+    const tr = el('tr');
+    if (i === p.melhor) tr.className = 'melhor-linha';
+    const rotulo = l.parametro === 'referência' ? 'referência' : l.parametro;
+    [rotulo, l.valor, number(l.ap, 4), i === 0 ? '—' : sinal(l.delta_ap), number(l.recall, 4), number(l.precisao, 4), number(l.f1, 4)]
+      .forEach(v => tr.append(el('td', v)));
+    corpo.append(tr);
+  });
+  $('#legenda-param').textContent = `Ponto laranja: configuração padrão. Faixa laranja: ruído entre duas sementes (${number(p.ruido || 0, 4)} de AP). Em negrito, a variação com maior AP na validação.`;
+  if (p.teste.length > 1) {
+    const [a, b] = p.teste;
+    const f = t => `AP ${number(t.ap, 3)} · recall ${number(t.recall, 3)} · F1 ${number(t.f1, 3)}`;
+    $('#teste-param').textContent = `Teste (2023–2024), avaliado uma única vez para os dois modelos: padrão com ${f(a)}; ${b.parametro} = ${b.valor} com ${f(b)}.`;
+    $('#teste-param').hidden = false;
+  }
+  $('#parametros').hidden = false;
+}
+
 async function carregarResumo() {
   try {
     const r = await fetch('/api/resumo'), d = await r.json();
@@ -201,6 +265,7 @@ async function carregarResumo() {
     estado.resumo = d;
     desenharMetricas(d);
     desenharVariaveis(d);
+    desenharParametros(d);
   } catch (e) {
     console.error(e);
   }

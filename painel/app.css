@@ -26,3 +26,8 @@ footer p{margin:4px 0}
 #baixar:hover{background:#edf4ea}
 #baixar:focus-visible{outline:2px solid #246b45;outline-offset:2px}
 @media(max-width:650px){.acoes{flex-direction:column;align-items:flex-end;gap:8px}}
+#parametros{margin-top:30px;border-top:1px solid #e1e5e1;padding-top:20px}
+#grafico-param{width:100%;height:auto;display:block;margin:8px 0}
+#tab-param tr.melhor-linha td{font-weight:700;background:#edf4ea}
+#tab-param td:nth-child(2),#tab-param th:nth-child(2){text-align:left}
+#parametros .rolagem{max-height:none;overflow:visible}

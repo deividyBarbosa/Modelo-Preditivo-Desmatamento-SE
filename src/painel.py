@@ -16,6 +16,7 @@ from src.config import ANOS_TESTE, DADOS_PROCESSADOS, DADOS_RAW, RAIZ
 MALHA = DADOS_RAW / "municipios_se.gpkg"
 PREDICOES = DADOS_PROCESSADOS / "checkin3" / "predicoes.parquet"
 RELATORIOS = RAIZ / "reports" / "checkin3"
+RELATORIOS_4 = RAIZ / "reports" / "checkin4"
 METRICAS = ["average_precision", "recall", "precisao", "f1"]
 MODELOS = [("random_forest", "Random Forest"),
            ("persistencia", "Persistência (supressão no ano anterior)"),
@@ -27,9 +28,28 @@ def numero(valor):
     return None if pd.isna(valor) else float(valor)
 
 
-def ler_opcional(nome):
-    caminho = RELATORIOS / nome
-    return pd.read_csv(caminho) if caminho.exists() else None
+def ler_opcional(nome, pasta=RELATORIOS, **opcoes):
+    caminho = pasta / nome
+    return pd.read_csv(caminho, **opcoes) if caminho.exists() else None
+
+
+def resumo_parametros():
+    variacao = ler_opcional("variacao_hiperparametros.csv", RELATORIOS_4, keep_default_na=False)
+    if variacao is None:
+        return None
+    linhas = [dict(parametro=r.parametro, valor=str(r.valor), ap=float(r.average_precision),
+                   delta_ap=float(r.delta_ap), recall=float(r.recall), precisao=float(r.precisao),
+                   f1=float(r.f1), segundos=float(r.segundos)) for r in variacao.itertuples()]
+    resultado = dict(linhas=linhas, melhor=int(variacao["average_precision"].idxmax()), ruido=None, teste=[])
+    ruido = ler_opcional("variacao_ruido.csv", RELATORIOS_4)
+    if ruido is not None:
+        resultado["ruido"] = float(ruido["ruido_ap_sementes"].iloc[0])
+    teste = ler_opcional("variacao_teste_final.csv", RELATORIOS_4, keep_default_na=False)
+    if teste is not None:
+        resultado["teste"] = [dict(parametro=r.parametro, valor=str(r.valor), ap=float(r.average_precision),
+                                   recall=float(r.recall), precisao=float(r.precisao), f1=float(r.f1))
+                              for r in teste.itertuples()]
+    return resultado
 
 
 @lru_cache(maxsize=1)
@@ -100,7 +120,7 @@ def resumo_modelo():
             modelos.append(dict(nome=nome, **{m: numero(linha.iloc[0][m]) for m in METRICAS}))
     base = tabela[tabela.modelo.eq("random_forest")].iloc[0]
     resultado = dict(modelos=modelos, linhas=int(base.linhas), prevalencia=float(base.prevalencia),
-                     importancia=None, ablacao=None)
+                     importancia=None, ablacao=None, parametros=resumo_parametros())
     importancia = ler_opcional("importancia_variaveis.csv")
     if importancia is not None:
         resultado["importancia"] = [dict(variavel=r.variavel, queda_ap=float(r.queda_ap),
