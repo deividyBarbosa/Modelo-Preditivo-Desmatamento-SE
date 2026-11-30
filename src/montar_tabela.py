@@ -15,6 +15,11 @@ ANO_FIM = 2024
 VIZINHOS = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
 CHAVE_I = 100_000
 SAIDA = DADOS_PROCESSADOS / "tabela_celula_ano.parquet"
+FEATURES_TABELA = [
+    "veg_t1", "sup_media_3a", "anos_sup_3a", "viz_sup_t1", "precip_t1",
+    "elevacao_m", "declividade_graus", "dist_estrada_m",
+    "frac_uc", "frac_uc_integral", "dist_uc_m", "dist_uc_integral_m",
+]
 
 
 def indice_vizinhos(grid: pd.DataFrame, cell_ids: np.ndarray) -> np.ndarray:
@@ -34,19 +39,20 @@ def matriz(df: pd.DataFrame, valor: str, cell_ids: np.ndarray, anos: np.ndarray)
     return df.pivot(index="cell_id", columns="ano", values=valor).loc[cell_ids, anos].to_numpy()
 
 
-def main() -> None:
-    grid = gpd.read_file(DADOS_PROCESSADOS / "grid_1km.gpkg")[
-        ["cell_id", "code_muni", "name_muni", "x", "y"]
-    ]
-    mb = pd.read_parquet(DADOS_RAW / "mapbiomas_frac_celula_ano.parquet")
-    mb = mb[mb["ano"] <= ANO_FIM]
-    chirps = pd.read_parquet(DADOS_PROCESSADOS / "chirps_celula_ano.parquet")
-    srtm = pd.read_parquet(DADOS_RAW / "srtm_celula.parquet")
-    estrada = pd.read_parquet(DADOS_PROCESSADOS / "dist_estrada.parquet")
-    uc = pd.read_parquet(DADOS_PROCESSADOS / "uc_celula.parquet")
+def carregar() -> dict:
+    return dict(
+        grid=gpd.read_file(DADOS_PROCESSADOS / "grid_1km.gpkg")[["cell_id", "code_muni", "name_muni", "x", "y"]],
+        mb=pd.read_parquet(DADOS_RAW / "mapbiomas_frac_celula_ano.parquet"),
+        chirps=pd.read_parquet(DADOS_PROCESSADOS / "chirps_celula_ano.parquet"),
+        srtm=pd.read_parquet(DADOS_RAW / "srtm_celula.parquet"),
+        estrada=pd.read_parquet(DADOS_PROCESSADOS / "dist_estrada.parquet"),
+        uc=pd.read_parquet(DADOS_PROCESSADOS / "uc_celula.parquet"),
+    )
 
+
+def construir(grid, mb, chirps, srtm, estrada, uc) -> dict:
+    mb = mb[mb["ano"] <= ANO_FIM]
     sem_mapbiomas = sorted(set(grid["cell_id"]) - set(mb["cell_id"]))
-    print(f"Celulas sem dado no MapBiomas (removidas): {sem_mapbiomas}")
 
     cell_ids = np.sort(mb["cell_id"].unique())
     anos = np.sort(mb["ano"].unique())
@@ -93,21 +99,23 @@ def main() -> None:
     elegivel = tabela["veg_t1"] >= LIMIAR_VEGETACAO_NATIVA
     tabela = tabela[elegivel].reset_index(drop=True)
 
-    features = [
-        "veg_t1", "sup_media_3a", "anos_sup_3a", "viz_sup_t1", "precip_t1",
-        "elevacao_m", "declividade_graus", "dist_estrada_m",
-        "frac_uc", "frac_uc_integral", "dist_uc_m", "dist_uc_integral_m",
-    ]
-    nulos = tabela[features].isna().sum()
+    nulos = tabela[FEATURES_TABELA].isna().sum()
     assert nulos.sum() == 0, f"nulos nas features:\n{nulos[nulos > 0]}"
 
     float_cols = tabela.select_dtypes("float64").columns
     tabela[float_cols] = tabela[float_cols].astype("float32")
+    return dict(tabela=tabela, total=total, n_celulas=n, anos=anos, sem_mapbiomas=sem_mapbiomas)
+
+
+def main() -> None:
+    r = construir(**carregar())
+    tabela, anos = r["tabela"], r["anos"]
+    print(f"Celulas sem dado no MapBiomas (removidas): {r['sem_mapbiomas']}")
     tabela.to_parquet(SAIDA, index=False)
 
-    print(f"Celulas: {n} | anos {anos[anos >= ANO_INICIO_FEATURES].min()}-{anos.max()}")
-    print(f"Linhas antes da elegibilidade: {total}")
-    print(f"Linhas elegiveis (veg_t1 >= {LIMIAR_VEGETACAO_NATIVA:.0%}): {len(tabela)} ({len(tabela) / total:.1%})")
+    print(f"Celulas: {r['n_celulas']} | anos {anos[anos >= ANO_INICIO_FEATURES].min()}-{anos.max()}")
+    print(f"Linhas antes da elegibilidade: {r['total']}")
+    print(f"Linhas elegiveis (veg_t1 >= {LIMIAR_VEGETACAO_NATIVA:.0%}): {len(tabela)} ({len(tabela) / r['total']:.1%})")
     print(f"Salvo {SAIDA.name}: {tabela.shape}")
     print(f"Prevalencia do alvo (elegiveis): {tabela['alvo'].mean():.2%} | positivos: {int(tabela['alvo'].sum())}")
     print(tabela.groupby("ano")["alvo"].agg(["mean", "sum"]).round(4).iloc[[0, 1, 10, 20, 30, -3, -2, -1]])
