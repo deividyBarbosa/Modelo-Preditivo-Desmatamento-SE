@@ -1,5 +1,5 @@
 {
-  "arquivo": "data\\processed\\tabela_celula_ano.parquet",
+  "arquivo": "data/processed/tabela_celula_ano.parquet",
   "sha256": "68fcff57d925ce7642ad201efb9ee4c8f26bdf010e3a0a8983d8633b6064bcea",
   "linhas": 437939,
   "celulas": 16769,
