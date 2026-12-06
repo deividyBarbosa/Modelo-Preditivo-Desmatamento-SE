@@ -10,8 +10,15 @@ from src.montar_tabela import ANO_FIM, carregar, construir
 
 DEPENDEM_MAPBIOMAS = ["veg_t1", "sup_media_3a", "anos_sup_3a", "viz_sup_t1"]
 DEPENDEM_CHIRPS = ["precip_t1", "precip_imputada_t1"]
-ESTATICAS = ["elevacao_m", "declividade_graus", "dist_estrada_m",
-             "frac_uc", "frac_uc_integral", "dist_uc_m", "dist_uc_integral_m"]
+ESTATICAS = [
+    "elevacao_m",
+    "declividade_graus",
+    "dist_estrada_m",
+    "frac_uc",
+    "frac_uc_integral",
+    "dist_uc_m",
+    "dist_uc_integral_m",
+]
 PROIBIDAS = ["alvo", "alvo_area_ha", "ano", "cell_id", "code_muni", "name_muni", "x", "y"]
 ANOS_PERTURBACAO = (2000, 2023)
 MINIMO_MUDANCA = 0.01
@@ -54,12 +61,16 @@ def checar_perturbacao(original, perturbada, ano_t, dependentes, outras):
     alvo_p = indexar(perturbada, ano_max=ano_t - 1)["alvo"]
     assert alvo_o.equals(alvo_p), f"T={ano_t}: o alvo de anos anteriores a T mudou"
 
-    seguinte_o, seguinte_p = indexar(original, ano_min=ano_t + 1, ano_max=ano_t + 1), indexar(perturbada, ano_min=ano_t + 1, ano_max=ano_t + 1)
+    seguinte_o, seguinte_p = (
+        indexar(original, ano_min=ano_t + 1, ano_max=ano_t + 1),
+        indexar(perturbada, ano_min=ano_t + 1, ano_max=ano_t + 1),
+    )
     comum = seguinte_o.index.intersection(seguinte_p.index)
     mudancas = diferencas(seguinte_o.loc[comum], seguinte_p.loc[comum], dependentes)
     maior = max(mudancas.values()) / max(len(comum), 1)
-    assert maior >= MINIMO_MUDANCA, (
-        f"T={ano_t}: a perturbação quase não alterou o ano T+1 ({maior:.2%}); o teste não teria poder de detectar vazamento")
+    assert (
+        maior >= MINIMO_MUDANCA
+    ), f"T={ano_t}: a perturbação quase não alterou o ano T+1 ({maior:.2%}); o teste não teria poder de detectar vazamento"
     return f"T={ano_t}: {len(antes_o)} linhas até T idênticas; {maior:.0%} das linhas de T+1 mudaram (poder do teste)"
 
 
@@ -100,14 +111,23 @@ def verificar_defasagem_contra_bruto(ctx):
         chave = pd.MultiIndex.from_arrays([amostra["cell_id"].to_numpy(), amostra["ano"].to_numpy() - defasagem])
         return serie.reindex(chave).to_numpy()
 
-    esperado = pd.DataFrame({
-        "veg_t1": buscar(veg, 1),
-        "sup_media_3a": np.mean([buscar(sup, k) for k in (1, 2, 3)], axis=0),
-        "anos_sup_3a": np.sum([buscar(sup, k) > 1e-9 for k in (1, 2, 3)], axis=0),
-        "precip_t1": buscar(prec, 1),
-    })
-    erros = {c: int((np.abs(esperado[c].to_numpy() - amostra[c].to_numpy()) > TOLERANCIA * np.maximum(1, np.abs(esperado[c].to_numpy()))).sum())
-             for c in esperado.columns}
+    esperado = pd.DataFrame(
+        {
+            "veg_t1": buscar(veg, 1),
+            "sup_media_3a": np.mean([buscar(sup, k) for k in (1, 2, 3)], axis=0),
+            "anos_sup_3a": np.sum([buscar(sup, k) > 1e-9 for k in (1, 2, 3)], axis=0),
+            "precip_t1": buscar(prec, 1),
+        }
+    )
+    erros = {
+        c: int(
+            (
+                np.abs(esperado[c].to_numpy() - amostra[c].to_numpy())
+                > TOLERANCIA * np.maximum(1, np.abs(esperado[c].to_numpy()))
+            ).sum()
+        )
+        for c in esperado.columns
+    }
     assert not any(erros.values()), f"divergências contra o dado bruto em {AMOSTRA} linhas: {erros}"
     alvo = (buscar(sup, 0) > 1e-9).astype(int)
     assert (alvo == amostra["alvo"].to_numpy()).all(), "o alvo não corresponde à supressão do ano t"
@@ -119,9 +139,13 @@ def verificar_perturbacao_mapbiomas(ctx):
     for ano_t in ANOS_PERTURBACAO:
         rng = np.random.default_rng(SEMENTE)
         dados = dict(ctx["dados"])
-        dados["mb"] = embaralhar_a_partir(dados["mb"], ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c_outros"], ano_t, rng)
+        dados["mb"] = embaralhar_a_partir(
+            dados["mb"], ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c_outros"], ano_t, rng
+        )
         perturbada = construir(**dados)["tabela"]
-        saidas.append(checar_perturbacao(ctx["original"], perturbada, ano_t, DEPENDEM_MAPBIOMAS, DEPENDEM_CHIRPS + ESTATICAS))
+        saidas.append(
+            checar_perturbacao(ctx["original"], perturbada, ano_t, DEPENDEM_MAPBIOMAS, DEPENDEM_CHIRPS + ESTATICAS)
+        )
     return "; ".join(saidas)
 
 
@@ -132,7 +156,9 @@ def verificar_perturbacao_chirps(ctx):
         dados = dict(ctx["dados"])
         dados["chirps"] = embaralhar_a_partir(dados["chirps"], ["precip_mm", "precip_imputada"], ano_t, rng)
         perturbada = construir(**dados)["tabela"]
-        saidas.append(checar_perturbacao(ctx["original"], perturbada, ano_t, DEPENDEM_CHIRPS, DEPENDEM_MAPBIOMAS + ESTATICAS))
+        saidas.append(
+            checar_perturbacao(ctx["original"], perturbada, ano_t, DEPENDEM_CHIRPS, DEPENDEM_MAPBIOMAS + ESTATICAS)
+        )
     return "; ".join(saidas)
 
 
@@ -161,7 +187,9 @@ def main() -> int:
         except AssertionError as erro:
             falhas += 1
             print(f"[FALHA] {nome}\n        {erro}", flush=True)
-    print(f"\n{len(VERIFICACOES) - falhas}/{len(VERIFICACOES)} verificações passaram em {time.perf_counter() - inicio:.0f}s")
+    print(
+        f"\n{len(VERIFICACOES) - falhas}/{len(VERIFICACOES)} verificações passaram em {time.perf_counter() - inicio:.0f}s"
+    )
     return 1 if falhas else 0
 
 

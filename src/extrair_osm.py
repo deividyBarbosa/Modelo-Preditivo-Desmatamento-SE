@@ -4,9 +4,21 @@ import pyogrio
 from src.config import CRS_GEOBR, CRS_TRABALHO, DADOS_PROCESSADOS, DADOS_RAW
 
 TIPOS_VIA = [
-    "motorway", "trunk", "primary", "secondary", "tertiary", "unclassified",
-    "residential", "service", "track", "living_street",
-    "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link",
+    "motorway",
+    "trunk",
+    "primary",
+    "secondary",
+    "tertiary",
+    "unclassified",
+    "residential",
+    "service",
+    "track",
+    "living_street",
+    "motorway_link",
+    "trunk_link",
+    "primary_link",
+    "secondary_link",
+    "tertiary_link",
 ]
 MARGEM_M = 5000
 PBF = DADOS_RAW / "osm_geofabrik" / "nordeste-latest.osm.pbf"
@@ -20,7 +32,10 @@ def ler_estradas() -> gpd.GeoDataFrame:
     bbox = tuple(gpd.GeoSeries([area], crs=CRS_TRABALHO).to_crs(CRS_GEOBR).total_bounds)
     tipos = ", ".join(f"'{t}'" for t in TIPOS_VIA)
     vias = pyogrio.read_dataframe(
-        PBF, layer="lines", bbox=bbox, where=f"highway IN ({tipos})",
+        PBF,
+        layer="lines",
+        bbox=bbox,
+        where=f"highway IN ({tipos})",
         columns=["highway"],
     )
     return vias.to_crs(CRS_TRABALHO)

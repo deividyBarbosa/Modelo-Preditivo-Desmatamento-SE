@@ -19,9 +19,10 @@ RELATORIOS = RAIZ / "reports" / "checkin3"
 RELATORIOS_4 = RAIZ / "reports" / "checkin4"
 METRICAS = ["average_precision", "recall", "precisao", "f1"]
 MODELOS = [("random_forest", "Random Forest"),
-           ("persistencia", "Persistência (supressão no ano anterior)"),
+           ("persistencia", "Apenas repetir o que aconteceu no ano anterior"),
            ("trivial", "Trivial (prevalência histórica)")]
 MIN_CELULAS_CORRELACAO = 10
+NIVEIS = ["baixo", "médio", "alto"]
 
 
 def numero(valor):
@@ -82,6 +83,25 @@ def ler_predicoes(modificacao):
     return df[df.cenario.eq("temporal") & df.modelo.eq("random_forest")]
 
 
+def explicacoes(ano):
+    tabela = ler_opcional("explicabilidade_municipios.csv", RELATORIOS_4)
+    if tabela is None:
+        return {}
+    fixas = {"ano", "municipio", "celulas", "escore", "escore_estado", "taxa_observada", "taxa_estado"}
+    variaveis = [c for c in tabela.columns if c not in fixas]
+    return {r["municipio"]: dict(escore_estado=float(r["escore_estado"]),
+                                 efeitos={v: float(r[v]) for v in variaveis})
+            for r in tabela[tabela["ano"] == ano].to_dict("records")}
+
+
+def niveis_de_atencao(resumo):
+    amostra = resumo[resumo.celulas >= MIN_CELULAS_CORRELACAO]
+    posicao = amostra.escore.rank(method="first")
+    nivel = pd.qcut(posicao, len(NIVEIS), labels=NIVEIS).astype(str)
+    ordem = amostra.escore.rank(ascending=False, method="min").astype(int)
+    return nivel.to_dict(), ordem.to_dict()
+
+
 def painel(ano):
     if ano not in ANOS_TESTE:
         raise ValueError("Escolha 2023 ou 2024.")
@@ -91,6 +111,8 @@ def painel(ano):
         celulas=("cell_id", "size"), escore=("probabilidade", "mean"),
         positivos=("alvo", "sum"), taxa=("alvo", "mean"),
     )
+    explicacao = explicacoes(ano)
+    nivel, ordem = niveis_de_atencao(resumo)
     linhas = []
     for municipio in municipios:
         codigo = municipio["codigo"]
@@ -98,12 +120,32 @@ def painel(ano):
         linhas.append(dict(**municipio, celulas=int(r.celulas) if r is not None else 0,
                            escore=float(r.escore) if r is not None else None,
                            positivos=int(r.positivos) if r is not None else 0,
-                           taxa=float(r.taxa) if r is not None else None))
+                           taxa=float(r.taxa) if r is not None else None,
+                           explicacao=explicacao.get(municipio["nome"]),
+                           nivel=nivel.get(codigo), posicao=ordem.get(codigo)))
     amostra = resumo[resumo.celulas >= MIN_CELULAS_CORRELACAO]
     correlacao = amostra.escore.corr(amostra.taxa, method="spearman") if len(amostra) > 2 else None
     return dict(ano=ano, viewbox=viewbox, municipios=sorted(linhas, key=lambda r: r["nome"]),
                 correlacao=numero(correlacao), municipios_correlacao=int(len(amostra)),
                 celulas_minimas=MIN_CELULAS_CORRELACAO)
+
+
+def resumo_dependencia():
+    tabela = ler_opcional("explicabilidade_dependencia.csv", RELATORIOS_4)
+    if tabela is None:
+        return None
+    return [dict(variavel=nome, pontos=[[float(r.valor), float(r.escore_medio)] for r in grupo.itertuples()])
+            for nome, grupo in tabela.groupby("variavel", sort=False)]
+
+
+def resumo_vies():
+    tabela = ler_opcional("vies_grupos.csv", RELATORIOS_4)
+    if tabela is None:
+        return None
+    campos = ["prevalencia", "recall", "recall_min", "recall_max", "precisao", "falso_positivo"]
+    return [dict(dimensao=r["dimensao"], grupo=r["grupo"], linhas=int(r["linhas"]),
+                 **{c: numero(r[c]) for c in campos})
+            for r in tabela.to_dict("records")]
 
 
 def resumo_modelo():
@@ -120,7 +162,8 @@ def resumo_modelo():
             modelos.append(dict(nome=nome, **{m: numero(linha.iloc[0][m]) for m in METRICAS}))
     base = tabela[tabela.modelo.eq("random_forest")].iloc[0]
     resultado = dict(modelos=modelos, linhas=int(base.linhas), prevalencia=float(base.prevalencia),
-                     importancia=None, ablacao=None, parametros=resumo_parametros())
+                     importancia=None, ablacao=None, parametros=resumo_parametros(),
+                     dependencia=resumo_dependencia(), vies=resumo_vies())
     importancia = ler_opcional("importancia_variaveis.csv")
     if importancia is not None:
         resultado["importancia"] = [dict(variavel=r.variavel, queda_ap=float(r.queda_ap),
@@ -137,6 +180,8 @@ def resumo_modelo():
 
 
 class Servidor(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
     def responder(self, status, conteudo, tipo="application/json; charset=utf-8"):
         if not isinstance(conteudo, bytes):
             conteudo = json.dumps(conteudo, ensure_ascii=False, allow_nan=False).encode("utf-8")

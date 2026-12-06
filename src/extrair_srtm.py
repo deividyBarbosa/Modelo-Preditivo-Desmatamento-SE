@@ -18,17 +18,17 @@ SAIDA = DADOS_RAW / "srtm_celula.parquet"
 def imagem_terreno() -> ee.Image:
     elevacao = ee.Image(ASSET).select("elevation")
     declividade = ee.Terrain.slope(elevacao)
-    return ee.Image.cat([
-        elevacao.rename("elevacao_m"),
-        declividade.rename("declividade_graus"),
-    ])
+    return ee.Image.cat(
+        [
+            elevacao.rename("elevacao_m"),
+            declividade.rename("declividade_graus"),
+        ]
+    )
 
 
 def extrair_lote(img: ee.Image, lote: gpd.GeoDataFrame) -> pd.DataFrame:
     fc = celulas_para_fc(lote)
-    res = img.reduceRegions(
-        collection=fc, reducer=ee.Reducer.mean(), scale=ESCALA_M, crs=CRS_TRABALHO
-    )
+    res = img.reduceRegions(collection=fc, reducer=ee.Reducer.mean(), scale=ESCALA_M, crs=CRS_TRABALHO)
     registros = [f["properties"] for f in res.getInfo()["features"]]
     return pd.DataFrame(registros)
 
@@ -54,7 +54,7 @@ def main() -> None:
         destino = DIR_LOTES / f"lote_{i:04d}.parquet"
         if destino.exists():
             continue
-        lote = grid.iloc[i * n:(i + 1) * n]
+        lote = grid.iloc[i * n : (i + 1) * n]
         inicio = time.time()
         for tentativa in range(3):
             try:
@@ -73,7 +73,9 @@ def main() -> None:
     df = df.sort_values("cell_id").reset_index(drop=True)
     df.to_parquet(SAIDA, index=False)
     print(f"Salvo {SAIDA.name}: {len(df)} celulas")
-    print(f"Sem valor: {df['elevacao_m'].isna().sum()} (elevacao) | {df['declividade_graus'].isna().sum()} (declividade)")
+    print(
+        f"Sem valor: {df['elevacao_m'].isna().sum()} (elevacao) | {df['declividade_graus'].isna().sum()} (declividade)"
+    )
     print(df[["elevacao_m", "declividade_graus"]].describe().round(1))
 
 

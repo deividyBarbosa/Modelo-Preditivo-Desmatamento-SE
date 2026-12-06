@@ -16,15 +16,22 @@ def main() -> None:
 
     modelo = RandomForestClassifier(**PARAMETROS).fit(treino[FEATURES], treino["alvo"])
     r = permutation_importance(
-        modelo, teste[FEATURES], teste["alvo"], scoring="average_precision",
-        n_repeats=REPETICOES, random_state=SEMENTE, n_jobs=2,
+        modelo,
+        teste[FEATURES],
+        teste["alvo"],
+        scoring="average_precision",
+        n_repeats=REPETICOES,
+        random_state=SEMENTE,
+        n_jobs=2,
     )
-    saida = pd.DataFrame({
-        "variavel": FEATURES,
-        "queda_ap": r.importances_mean,
-        "desvio": r.importances_std,
-        "importancia_arvores": modelo.feature_importances_,
-    }).sort_values("queda_ap", ascending=False)
+    saida = pd.DataFrame(
+        {
+            "variavel": FEATURES,
+            "queda_ap": r.importances_mean,
+            "desvio": r.importances_std,
+            "importancia_arvores": modelo.feature_importances_,
+        }
+    ).sort_values("queda_ap", ascending=False)
     saida.to_csv(RELATORIOS / "importancia_variaveis.csv", index=False)
     print(saida.round(4).to_string(index=False))
 

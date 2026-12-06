@@ -30,8 +30,11 @@ def main() -> None:
             m = metricas(teste["alvo"], prob, pred)
             m.pop("matriz_confusao")
             linhas.append(dict(variante=nome, semente=semente, n_features=len(cols), **m))
-            print(f"{nome} semente={semente}: AP={m['average_precision']:.4f} "
-                  f"recall={m['recall']:.4f} ({time.perf_counter() - inicio:.0f}s)", flush=True)
+            print(
+                f"{nome} semente={semente}: AP={m['average_precision']:.4f} "
+                f"recall={m['recall']:.4f} ({time.perf_counter() - inicio:.0f}s)",
+                flush=True,
+            )
 
     resultado = pd.DataFrame(linhas)
     resultado.to_csv(RELATORIOS / "ablacao_vizinhanca.csv", index=False)

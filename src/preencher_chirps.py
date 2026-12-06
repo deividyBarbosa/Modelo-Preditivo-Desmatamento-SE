@@ -28,12 +28,16 @@ def main() -> None:
     for ano, parte in completo.groupby("ano"):
         parte = parte.set_index("cell_id")
         valores, imputada = preencher_ano(parte["precip_mm"], parte[["x", "y"]])
-        partes.append(pd.DataFrame({
-            "cell_id": parte.index,
-            "ano": ano,
-            "precip_mm": valores.to_numpy(),
-            "precip_imputada": imputada.to_numpy(),
-        }))
+        partes.append(
+            pd.DataFrame(
+                {
+                    "cell_id": parte.index,
+                    "ano": ano,
+                    "precip_mm": valores.to_numpy(),
+                    "precip_imputada": imputada.to_numpy(),
+                }
+            )
+        )
     saida = pd.concat(partes, ignore_index=True).sort_values(["cell_id", "ano"])
     saida["ano"] = saida["ano"].astype("int16")
 

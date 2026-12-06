@@ -16,9 +16,18 @@ VIZINHOS = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)
 CHAVE_I = 100_000
 SAIDA = DADOS_PROCESSADOS / "tabela_celula_ano.parquet"
 FEATURES_TABELA = [
-    "veg_t1", "sup_media_3a", "anos_sup_3a", "viz_sup_t1", "precip_t1",
-    "elevacao_m", "declividade_graus", "dist_estrada_m",
-    "frac_uc", "frac_uc_integral", "dist_uc_m", "dist_uc_integral_m",
+    "veg_t1",
+    "sup_media_3a",
+    "anos_sup_3a",
+    "viz_sup_t1",
+    "precip_t1",
+    "elevacao_m",
+    "declividade_graus",
+    "dist_estrada_m",
+    "frac_uc",
+    "frac_uc_integral",
+    "dist_uc_m",
+    "dist_uc_integral_m",
 ]
 
 
@@ -72,20 +81,24 @@ def construir(grid, mb, chirps, srtm, estrada, uc) -> dict:
     for k, ano in enumerate(anos):
         if ano < ANO_INICIO_FEATURES:
             continue
-        janela = sup[:, k - JANELA_HISTORICO_ANOS:k]
+        janela = sup[:, k - JANELA_HISTORICO_ANOS : k]
         soma_viz = sup_pad[viz, k - 1].sum(axis=1)
-        partes.append(pd.DataFrame({
-            "cell_id": cell_ids,
-            "ano": np.int16(ano),
-            "alvo": (sup[:, k] > 1e-9).astype("int8"),
-            "alvo_area_ha": sup[:, k] * (TAMANHO_CELULA_M ** 2) / 1e4,
-            "veg_t1": veg[:, k - 1],
-            "sup_media_3a": janela.mean(axis=1),
-            "anos_sup_3a": (janela > 1e-9).sum(axis=1).astype("int8"),
-            "viz_sup_t1": np.divide(soma_viz, n_viz, out=np.zeros(n), where=n_viz > 0),
-            "precip_t1": precip[:, k - 1],
-            "precip_imputada_t1": imput[:, k - 1] > 0.5,
-        }))
+        partes.append(
+            pd.DataFrame(
+                {
+                    "cell_id": cell_ids,
+                    "ano": np.int16(ano),
+                    "alvo": (sup[:, k] > 1e-9).astype("int8"),
+                    "alvo_area_ha": sup[:, k] * (TAMANHO_CELULA_M**2) / 1e4,
+                    "veg_t1": veg[:, k - 1],
+                    "sup_media_3a": janela.mean(axis=1),
+                    "anos_sup_3a": (janela > 1e-9).sum(axis=1).astype("int8"),
+                    "viz_sup_t1": np.divide(soma_viz, n_viz, out=np.zeros(n), where=n_viz > 0),
+                    "precip_t1": precip[:, k - 1],
+                    "precip_imputada_t1": imput[:, k - 1] > 0.5,
+                }
+            )
+        )
     tabela = pd.concat(partes, ignore_index=True)
 
     tabela = tabela.merge(grid, on="cell_id", how="left")

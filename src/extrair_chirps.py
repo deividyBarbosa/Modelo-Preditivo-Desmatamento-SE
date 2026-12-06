@@ -29,9 +29,7 @@ def imagem_anual(anos: list[int]) -> ee.Image:
 
 def extrair_lote(img_anual: ee.Image, lote: gpd.GeoDataFrame) -> pd.DataFrame:
     fc = celulas_para_fc(lote)
-    res = img_anual.reduceRegions(
-        collection=fc, reducer=ee.Reducer.mean(), scale=ESCALA_M, crs=CRS_TRABALHO
-    )
+    res = img_anual.reduceRegions(collection=fc, reducer=ee.Reducer.mean(), scale=ESCALA_M, crs=CRS_TRABALHO)
     registros = [f["properties"] for f in res.getInfo()["features"]]
     largo = pd.DataFrame(registros)
     longo = largo.melt(id_vars="cell_id", var_name="chave", value_name="precip_mm")
@@ -70,7 +68,7 @@ def main() -> None:
         destino = DIR_LOTES / f"lote_{i:04d}.parquet"
         if destino.exists():
             continue
-        lote = grid.iloc[i * n:(i + 1) * n]
+        lote = grid.iloc[i * n : (i + 1) * n]
         inicio = time.time()
         for tentativa in range(3):
             try:

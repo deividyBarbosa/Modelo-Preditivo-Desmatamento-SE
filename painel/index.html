@@ -1,58 +1,319 @@
 <!doctype html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desmatamento em Sergipe</title><link rel="stylesheet" href="/app.css"><script src="/app.js" defer></script></head>
-<body><main>
-<header><h1>Desmatamento em Sergipe</h1><div class="acoes"><button id="baixar" type="button">Baixar dados (JSON)</button><label for="ano">Ano <select id="ano"><option>2024</option><option>2023</option></select></label></div></header>
-<p class="subtitle">Risco de supressão de vegetação nativa por município · células de 1 km · Random Forest</p>
-<p id="erro" role="alert" hidden></p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Vegetação nativa em Sergipe</title>
+    <link rel="stylesheet" href="/app.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Risco de retirada de vegetação nativa em Sergipe</h1>
+        <div class="acoes">
+          <button id="baixar" type="button">Baixar dados (JSON)</button
+          ><label for="ano"
+            >Ano
+            <select id="ano">
+              <option>2024</option>
+              <option>2023</option>
+            </select></label
+          >
+        </div>
+      </header>
+      <p class="subtitle">
+        Análise por município, a partir de áreas de 1 km × 1 km. Retirada de vegetação nativa identificada por imagens
+        de satélite
+        <span
+          class="ajuda"
+          tabindex="0"
+          data-dica="O termo técnico é supressão. Dados do MapBiomas, que não informam se a retirada foi autorizada."
+          >?</span
+        >
+      </p>
+      <p id="erro" role="alert" hidden></p>
 
-<section id="modelo" aria-label="Desempenho do modelo" hidden>
-<h2>Desempenho no teste (2023–2024)</h2>
-<table class="metricas"><thead><tr><th>Modelo</th><th>AP</th><th>Recall</th><th>Precisão</th><th>F1</th></tr></thead><tbody id="metricas"></tbody></table>
-<p id="nota-metricas" class="nota"></p>
-</section>
+      <nav class="abas" role="tablist" aria-label="Seções do painel">
+        <button type="button" role="tab" id="aba-mapa" aria-controls="painel-mapa">Mapa</button>
+        <button type="button" role="tab" id="aba-confiabilidade" aria-controls="painel-confiabilidade">
+          Confiabilidade do modelo
+        </button>
+        <button type="button" role="tab" id="aba-tecnico" aria-controls="painel-tecnico">Detalhes técnicos</button>
+      </nav>
 
-<div class="content">
-<section class="map-area" aria-label="Mapa de Sergipe">
-<div class="modo" role="radiogroup" aria-label="Variável exibida no mapa">
-<label><input type="radio" name="modo" value="escore" checked> Escore previsto</label>
-<label><input type="radio" name="modo" value="taxa"> Taxa observada</label>
-</div>
-<svg id="mapa" aria-label="Municípios coloridos pela variável escolhida"></svg>
-<p id="selecao" aria-live="polite">Clique em um município para localizar na tabela.</p>
-<div class="legend"><span>0</span><div></div><span>1</span></div><small id="legenda">Escore médio</small>
-<p id="correlacao" class="nota"></p>
-</section>
-<section class="table-area" aria-label="Resultados por município">
-<input id="busca" type="search" placeholder="Buscar município" aria-label="Buscar município">
-<div class="rolagem"><table id="tab-municipios"><thead><tr>
-<th data-col="nome" aria-sort="none">Município</th>
-<th data-col="celulas" aria-sort="none">Células</th>
-<th data-col="positivos" aria-sort="none">Positivos</th>
-<th data-col="taxa" aria-sort="none">Taxa observada</th>
-<th data-col="escore" aria-sort="none">Escore médio</th>
-</tr></thead><tbody id="tabela"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div>
-</section>
-</div>
+      <div id="painel-mapa" role="tabpanel" aria-labelledby="aba-mapa">
+        <p class="aviso">
+          <strong>Como interpretar.</strong> O nível de atenção compara os municípios entre si (cada nível reúne cerca
+          de um terço deles), usando dados de 2023 e 2024 que o modelo não viu no treino. Não é uma previsão para o
+          próximo ano nem a probabilidade de haver retirada. O modelo acompanha onde a pressão já existe e
+          <strong>quase não identifica frentes novas</strong>.
+        </p>
 
-<section id="variaveis" aria-label="Importância das variáveis" hidden>
-<h2>O que mais pesa no modelo</h2>
-<p class="nota">Queda no AP ao embaralhar cada variável no teste (maior = mais importante). Média de 5 repetições. Valores próximos de zero ou negativos indicam que embaralhar a variável não piora o modelo.</p>
-<div id="barras"></div>
-<p id="ablacao" class="destaque" hidden></p>
-</section>
+        <div class="cartoes">
+          <div class="cartao">
+            <span class="cartao-valor" id="cartao-fato">…</span
+            ><span id="cartao-fato-texto">das áreas com vegetação nativa tiveram retirada</span>
+          </div>
+          <div class="cartao">
+            <span class="cartao-valor" id="cartao-maior">…</span><span>maior nível de atenção no ano</span>
+          </div>
+          <div class="cartao">
+            <span class="cartao-valor" id="cartao-acerto">…</span
+            ><span id="cartao-acerto-texto">alertas se confirmaram (2023 e 2024)</span>
+          </div>
+        </div>
 
-<section id="parametros" aria-label="Variação dos parâmetros do Random Forest" hidden>
-<h2>Variação dos parâmetros do Random Forest</h2>
-<p class="nota">Cada parâmetro foi variado um por vez em torno da configuração padrão (100 árvores, <code>class_weight="balanced"</code>). Treino em 1990–2019 e validação em 2020–2022; o teste de 2023–2024 não entrou na escolha.</p>
-<svg id="grafico-param" role="img" aria-label="AP na validação por variação de parâmetro"></svg>
-<p id="legenda-param" class="nota"></p>
-<div class="rolagem"><table id="tab-param"><thead><tr><th>Parâmetro</th><th>Valor</th><th>AP</th><th>Variação do AP</th><th>Recall</th><th>Precisão</th><th>F1</th></tr></thead><tbody id="corpo-param"></tbody></table></div>
-<p id="teste-param" class="destaque" hidden></p>
-</section>
+        <div class="content">
+          <section class="map-area" aria-label="Mapa de Sergipe">
+            <div class="modo" role="radiogroup" aria-label="Informação exibida no mapa">
+              <label
+                ><input type="radio" name="modo" value="nivel" checked /> Nível de atenção
+                <span
+                  class="ajuda"
+                  tabindex="0"
+                  data-dica="Os municípios são ordenados pelo resultado do modelo e divididos em três grupos de tamanho parecido: baixo, médio e alto."
+                  >?</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="modo" value="taxa" /> O que de fato aconteceu
+                <span
+                  class="ajuda"
+                  tabindex="0"
+                  data-dica="Parcela das áreas com vegetação nativa em que houve alguma retirada no ano."
+                  >?</span
+                ></label
+              >
+            </div>
+            <svg id="mapa" aria-label="Mapa dos municípios de Sergipe"></svg>
+            <div id="legenda" class="legenda"></div>
+          </section>
+          <section class="table-area" aria-label="Municípios">
+            <input id="busca" type="search" placeholder="Buscar município" aria-label="Buscar município" />
+            <div class="rolagem">
+              <table id="tab-simples">
+                <thead>
+                  <tr>
+                    <th data-col="nome">Município</th>
+                    <th data-col="ordemNivel">Nível de atenção</th>
+                    <th data-col="taxa">
+                      O que de fato aconteceu
+                      <span
+                        class="ajuda"
+                        tabindex="0"
+                        data-dica="Parcela das áreas com vegetação nativa em que houve alguma retirada no ano."
+                        >?</span
+                      >
+                    </th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
 
-<footer>
-<p><strong>Como ler.</strong> O escore é a média, por município, da saída do Random Forest nas células elegíveis (vegetação nativa ≥ 10% no ano anterior). Não é uma probabilidade calibrada. A taxa observada é a fração dessas células com algum pixel de supressão no ano. "Positivos" é a contagem dessas células.</p>
-<p>AP = precisão média (Average Precision). Persistência prevê supressão se houve no ano anterior; o trivial prevê a prevalência histórica. Estradas, UCs e relevo são retratos atuais aplicados a todos os anos. Previsões históricas salvas, sem novo treinamento.</p>
-</footer>
-</main></body></html>
+        <section id="ficha" class="ficha" aria-live="polite" hidden>
+          <h2 id="ficha-nome"></h2>
+          <p id="ficha-nivel"></p>
+          <p id="ficha-fato"></p>
+          <p id="ficha-fatores"></p>
+          <p class="nota">
+            A explicação considera os quatro fatores de histórico e vegetação, em comparação com a média do estado. O
+            detalhamento completo está na aba Detalhes técnicos.
+          </p>
+        </section>
+      </div>
+
+      <div id="painel-confiabilidade" role="tabpanel" aria-labelledby="aba-confiabilidade" hidden>
+        <section>
+          <h2>Acertos do modelo</h2>
+          <p class="nota">Medidos em 2023 e 2024, anos que o modelo não viu no treino.</p>
+          <div class="cartoes">
+            <div class="cartao">
+              <span class="cartao-valor" id="conf-recall">…</span><span id="conf-recall-texto"></span>
+            </div>
+            <div class="cartao">
+              <span class="cartao-valor" id="conf-precisao">…</span><span id="conf-precisao-texto"></span>
+            </div>
+          </div>
+          <p id="conf-comparacao" class="destaque"></p>
+        </section>
+        <section class="bloco">
+          <h2>Onde o modelo falha</h2>
+          <p class="nota">
+            De cada 10 áreas em que houve retirada, quantas o modelo apontou em cada situação. Quanto menor a barra,
+            mais casos passam despercebidos.
+          </p>
+          <div id="conf-grupos"></div>
+          <p class="nota">
+            A principal falha: onde não houve retirada nos três anos anteriores, o modelo percebe cerca de 1 em cada 10
+            casos. Áreas chuvosas e Unidades de Conservação também têm menos casos apontados, porque nelas a retirada é
+            menos frequente e o resultado raramente passa do ponto de corte.
+          </p>
+        </section>
+      </div>
+
+      <div id="painel-tecnico" role="tabpanel" aria-labelledby="aba-tecnico" hidden>
+        <section id="modelo" hidden>
+          <h2>Desempenho no teste (2023–2024)</h2>
+          <table class="metricas">
+            <thead>
+              <tr>
+                <th>Modelo</th>
+                <th>
+                  AP
+                  <span
+                    class="ajuda"
+                    tabindex="0"
+                    data-dica="Precisão média: mede se o modelo coloca no topo do ranking as áreas que de fato tiveram retirada."
+                    >?</span
+                  >
+                </th>
+                <th>
+                  Recall
+                  <span class="ajuda" tabindex="0" data-dica="Parcela das áreas com retirada que o modelo apontou."
+                    >?</span
+                  >
+                </th>
+                <th>
+                  Precisão
+                  <span class="ajuda" tabindex="0" data-dica="Parcela das áreas apontadas que de fato tiveram retirada."
+                    >?</span
+                  >
+                </th>
+                <th>
+                  F1 <span class="ajuda" tabindex="0" data-dica="Média harmônica entre recall e precisão.">?</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="metricas"></tbody>
+          </table>
+          <p id="nota-metricas" class="nota"></p>
+        </section>
+
+        <section class="bloco" aria-label="Resultados por município">
+          <h2>Resultados por município</h2>
+          <p id="correlacao" class="nota"></p>
+          <div class="rolagem">
+            <table id="tab-completa">
+              <thead>
+                <tr>
+                  <th data-col="nome">Município</th>
+                  <th data-col="celulas">Células</th>
+                  <th data-col="positivos">Positivos</th>
+                  <th data-col="taxa">O que de fato aconteceu</th>
+                  <th data-col="escore">
+                    Escore médio
+                    <span
+                      class="ajuda"
+                      tabindex="0"
+                      data-dica="Média da saída do Random Forest nas células do município. Não é uma probabilidade calibrada."
+                      >?</span
+                    >
+                  </th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="explica" class="bloco" hidden>
+          <h2 id="explica-titulo">Por que este município recebe este escore</h2>
+          <p id="explica-resumo" class="nota"></p>
+          <div id="efeitos"></div>
+          <p class="nota">
+            Efeito de cada variável no escore médio, em relação à média do estado: vermelho aumenta, azul diminui. A
+            soma das barras é a diferença para o estado. Escolha o município na aba Mapa ou na tabela acima. Efeitos de
+            precipitação, elevação e distâncias pedem cautela: movem escores, mas quase não melhoram o acerto no teste.
+          </p>
+        </section>
+
+        <section id="variaveis" class="bloco" hidden>
+          <h2>O que mais pesa no modelo</h2>
+          <p class="nota">
+            Queda no AP ao embaralhar cada variável no teste (maior = mais importante). Média de 5 repetições. Valores
+            próximos de zero ou negativos indicam que embaralhar a variável não piora o modelo.
+          </p>
+          <div id="barras"></div>
+          <p id="ablacao" class="destaque" hidden></p>
+        </section>
+
+        <section id="dependencia" class="bloco" hidden>
+          <h2>
+            Como o escore muda
+            <span
+              class="ajuda"
+              tabindex="0"
+              data-dica="Dependência parcial: escore médio ao variar uma variável e manter as demais."
+              >?</span
+            >
+          </h2>
+          <p class="nota">Descreve como o modelo decide, não a causa da retirada.</p>
+          <div id="graficos-dependencia"></div>
+        </section>
+
+        <section id="vies" class="bloco" hidden>
+          <h2>Viés por grupo</h2>
+          <p class="nota">Teste de 2023–2024. Intervalos de 95% obtidos reamostrando municípios inteiros.</p>
+          <div class="rolagem">
+            <table id="tab-vies">
+              <thead>
+                <tr>
+                  <th>Dimensão</th>
+                  <th>Grupo</th>
+                  <th>Células-ano</th>
+                  <th>Prevalência</th>
+                  <th>Recall</th>
+                  <th>Intervalo do recall</th>
+                  <th>Falso positivo</th>
+                  <th>Precisão</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="parametros" class="bloco" hidden>
+          <h2>Variação dos parâmetros do Random Forest</h2>
+          <p class="nota">
+            Cada parâmetro foi variado um por vez em torno da configuração padrão (100 árvores,
+            <code>class_weight="balanced"</code>). Treino em 1990–2019 e validação em 2020–2022; o teste de 2023–2024
+            não entrou na escolha.
+          </p>
+          <svg id="grafico-param" role="img" aria-label="AP na validação por variação de parâmetro"></svg>
+          <p id="legenda-param" class="nota"></p>
+          <div class="rolagem">
+            <table id="tab-param">
+              <thead>
+                <tr>
+                  <th>Parâmetro</th>
+                  <th>Valor</th>
+                  <th>AP</th>
+                  <th>Variação do AP</th>
+                  <th>Recall</th>
+                  <th>Precisão</th>
+                  <th>F1</th>
+                </tr>
+              </thead>
+              <tbody id="corpo-param"></tbody>
+            </table>
+          </div>
+          <p id="teste-param" class="destaque" hidden></p>
+        </section>
+
+        <footer>
+          <p>
+            <strong>Notas.</strong> Modelo: Random Forest treinado em 1990–2022. Células elegíveis: vegetação nativa ≥
+            10% no ano anterior. O que de fato aconteceu: fração dessas células com algum pixel de retirada no ano.
+            Apenas repetir o ano anterior (persistência) indica retirada onde houve no ano anterior; o trivial prevê a
+            prevalência histórica. Previsões salvas, sem novo treinamento.
+          </p>
+        </footer>
+      </div>
+    </main>
+  </body>
+</html>

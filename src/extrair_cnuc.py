@@ -64,7 +64,9 @@ def main() -> None:
     print(f"Salvo {SAIDA.name}: {len(saida)} celulas")
     print(f"Sem valor: {saida.isna().sum().to_dict()}")
     print(saida.drop(columns="cell_id").describe().round(2))
-    print(f"Celulas com alguma UC: {(saida.frac_uc > 0).sum()} | com UC de protecao integral: {(saida.frac_uc_integral > 0).sum()}")
+    print(
+        f"Celulas com alguma UC: {(saida.frac_uc > 0).sum()} | com UC de protecao integral: {(saida.frac_uc_integral > 0).sum()}"
+    )
 
 
 if __name__ == "__main__":

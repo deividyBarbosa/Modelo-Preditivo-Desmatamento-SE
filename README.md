@@ -57,13 +57,13 @@ Para abrir a tela simples de demonstração no navegador:
 .\.venv\Scripts\python.exe -m src.painel
 ```
 
-A tela tem:
+A tela tem três abas:
 
-- **Desempenho no teste (2023–2024):** AP, recall, precisão e F1 do Random Forest, da persistência e do trivial, lidos de `reports/checkin3/metricas.csv` e `metricas_persistencia.csv`.
-- **Mapa** com um seletor entre o escore previsto e a taxa observada de supressão, e a correlação de Spearman entre os dois por município.
-- **Tabela por município** com células, positivos, taxa observada e escore médio, ordenável por coluna e com busca. Filtro de ano (2023 ou 2024). Clique em um município para destacá-lo no mapa e na tabela.
-- **Importância das variáveis** e resultado da ablação da vizinhança, lidos de `reports/checkin3/importancia_variaveis.csv` e `ablacao_vizinhanca.csv`. Se esses arquivos faltarem, a seção não aparece.
-- **Botão "Baixar dados (JSON)"**, que exporta o ano selecionado, os municípios (sem os polígonos) e os dados do modelo.
+- **Mapa:** aviso de interpretação, três indicadores, mapa por nível de atenção (baixo, médio, alto) ou pelo que aconteceu, tabela com busca e a explicação do município selecionado em frases.
+- **Confiabilidade do modelo:** acertos em linguagem simples, comparação com a repetição do ano anterior, onde o modelo falha (viés).
+- **Detalhes técnicos:** métricas dos três modelos, resultados por município, decomposição do escore, importância das variáveis, dependência parcial, viés por grupo e variação dos parâmetros.
+
+O nível de atenção divide em três terços os municípios com pelo menos 10 células, pela ordem do escore médio. Filtro de ano (2023 ou 2024) e botão "Baixar dados (JSON)". Os dados vêm de `reports/checkin3/` e `reports/checkin4/`; se os arquivos opcionais faltarem, a seção correspondente não aparece. Cada aba tem endereço próprio (`#mapa`, `#confiabilidade`, `#tecnico`).
 
 O escore é a média, por município, da saída do Random Forest nas células elegíveis, calculada a partir das previsões temporais já salvas em `data/processed/checkin3/predicoes.parquet`. A página não inicia treinamento nem nova inferência. Encerre com `Ctrl+C` no terminal. O endereço padrão é `http://127.0.0.1:8501`; para usar outra porta, acrescente `--porta 8502`.
 
@@ -91,6 +91,8 @@ python -m src.importancia_variaveis
 python -m src.correlacao_escore_taxa
 python -m src.variacao_hiperparametros
 python -m src.testar_vazamento
+python -m src.explicabilidade
+python -m src.vies
 ```
 
 - `baseline_persistencia` prevê supressão no ano *t* se houve supressão em *t-1*, nos mesmos cenários e grupos da avaliação. Grava `reports/checkin3/metricas_persistencia.csv`.
@@ -98,6 +100,8 @@ python -m src.testar_vazamento
 - `importancia_variaveis` calcula a queda no AP ao embaralhar cada variável no teste (5 repetições). Grava `importancia_variaveis.csv`.
 - `correlacao_escore_taxa` compara o escore médio e a taxa observada por município. Grava o gráfico e as tabelas `correlacao_*` em `reports/checkin3/`.
 - `variacao_hiperparametros` varia um parâmetro do Random Forest por vez, escolhe pela validação em 2020–2022 e avalia no teste apenas a referência e a melhor variação. Grava `reports/checkin4/`.
+- `explicabilidade` gera a dependência parcial das quatro variáveis principais e a decomposição do escore por município. Grava `reports/checkin4/explicabilidade*` (texto em `explicabilidade.md`).
+- `vies` mede recall, falso positivo, AP e calibração por grupo no teste, com intervalos por reamostragem de municípios. Grava `reports/checkin4/vies*` (texto em `vies.md`).
 - `testar_vazamento` roda 6 verificações e termina com código 1 se alguma falhar. Toda feature nova precisa ser cadastrada nele, senão o teste falha.
 
 ## Reconstruir a tabela
